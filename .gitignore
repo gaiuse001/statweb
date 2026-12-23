@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+users.json
+.statweb_key
+data/
+.DS_Store

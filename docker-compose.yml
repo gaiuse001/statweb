@@ -1,0 +1,44 @@
+services:
+  statweb:
+    build: .
+    image: statweb:latest
+    container_name: statweb
+    restart: unless-stopped
+
+    # host 网络 + host PID：页面显示宿主机真实网卡流量与全部进程
+    # 如需端口映射，改为 ports: ["8787:8787"] 并删掉 network_mode，
+    # 但此时网络卡片显示的是容器 eth0 而不是宿主机网卡。
+    network_mode: host
+    pid: host
+
+    environment:
+      STATWEB_PORT: "8787"
+      # 账号凭据存放目录，users.json 会落在 /data 卷里
+      STATWEB_DATA_DIR: "/data"
+      # 首次启动后开放自助注册的秒数；超时后只能删 users.json 重启重新初始化
+      STATWEB_SETUP_WINDOW: "900"
+      # 自定义页面顶部的主机名
+      # STATWEB_HOST: "my-server"
+      # 挂载宿主机根目录后，让磁盘容量显示宿主机而不是容器
+      # STATWEB_DISK_PATH: "/host"
+
+    volumes:
+      - statweb-data:/data
+      # 温度 / RAPL 功耗
+      - /sys:/sys:ro
+      # - /:/host:ro
+
+    # 读取 RAPL 功耗时，部分系统的 energy_uj 仅 root 可读，可取消下一行注释
+    # user: "0:0"
+
+    # NVIDIA GPU（宿主机需安装 nvidia-container-toolkit）
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+
+volumes:
+  statweb-data:

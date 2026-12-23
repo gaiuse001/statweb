@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+data/
+deploy/
+.git/
+.DS_Store
