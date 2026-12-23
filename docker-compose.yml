@@ -28,8 +28,14 @@ services:
       - /sys:/sys:ro
       # - /:/host:ro
 
-    # 读取 RAPL 功耗时，部分系统的 energy_uj 仅 root 可读，可取消下一行注释
-    # user: "0:0"
+    # RAPL 功耗：energy_uj 仅 root 可读；Docker 默认还会用 tmpfs 遮住
+    # /sys/devices/virtual/powercap，且 docker-default 的 AppArmor 会拦截该路径。
+    # 因此读 Intel 功耗需要 root + 放宽下面两项（仍无 privileged、不挂 docker.sock）。
+    # 不需要 CPU 功耗数据时，可以整段注释掉。
+    user: "0:0"
+    security_opt:
+      - systempaths=unconfined
+      - apparmor=unconfined
 
     # NVIDIA GPU（宿主机需安装 nvidia-container-toolkit）
     # deploy:

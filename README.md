@@ -142,13 +142,14 @@ statweb/
 - 当前为纯 HTTP，Cookie 未加 `Secure`；跨网段使用时务必套 HTTPS
 - `users.json` 只存加盐哈希，但仍不要提交到仓库；`.gitignore` 已排除
 - 注册窗口内局域网内任何人可抢先注册，部署后请尽快完成初始化
+- 为了读 Intel RAPL，容器默认以 root 运行并放宽 `apparmor` 与 `systempaths`，但没有 `privileged`、不挂 `docker.sock`；不需要功耗数据时，可删掉这两项并把 `user: "0:0"` 注释掉，回到非 root 运行
 - 记得定期 `docker compose up -d --build` 跟进更新
 
 ## 常见问题
 
 - **网络卡片显示容器网卡**：`network_mode: host` 仅在 Linux 生效；改用 `ports: ["8787:8787"]` 后只能看到容器 eth0
 - **注册时报无法写入 `/data/users.json`**：用了 bind mount 时宿主目录属主需为 uid `10001`，执行 `sudo chown -R 10001:10001 ./data`，或改用命名卷
-- **功耗一直 `—`**：部分系统 `energy_uj` 仅 root 可读，取消 `docker-compose.yml` 里 `user: "0:0"` 的注释
+- **功耗一直 `—`**：Intel 平台需要满足三条才能读 RAPL，`docker-compose.yml` 里已配置好前三项：`energy_uj` 仅 root 可读（`user: "0:0"`）、Docker 默认用 tmpfs 遮住 `/sys/devices/virtual/powercap`（`systempaths=unconfined`）、`docker-default` 的 AppArmor 会拦截该路径（`apparmor=unconfined`）。若宿主根本没有 `/sys/class/powercap/intel-rapl:*`（AMD 部分型号、ARM NAS、虚拟机、BIOS 关了 RAPL），则无论怎么配都读不到，属硬件限制
 - **GPU 一直 `—`**：宿主机需装 `nvidia-container-toolkit`，并打开 compose 中 `deploy.resources` 注释块
 - **重启后要求重新登录**：会话存在内存里，属预期行为，账号不会丢
 - **错过了注册窗口**：`docker compose restart` 即可重新开放 15 分钟；窗口时长由 `STATWEB_SETUP_WINDOW` 控制
